@@ -296,6 +296,7 @@ def layout(path, title, desc, body, extra_head = "", og = "og-dr-daniel-cardona.
       </div>
     </footer>
     <a class="wa-float" href="#{h(wa_url)}" target="_blank" rel="noopener" data-wa aria-label="Escribir por WhatsApp">#{WA_ICON}</a>
+    <a class="wa-bar" href="#{h(wa_url)}" target="_blank" rel="noopener" data-wa>#{WA_ICON}<span>Agendar valoración<small>Respuesta por WhatsApp</small></span></a>
     <script src="#{rel}assets/js/main.js?v=#{VERSION}" defer></script>
     </body>
     </html>
@@ -370,7 +371,7 @@ PAGES[""] = {
           </div>
           <a class="link" href="#{rel}resultados/">Ver todos los resultados #{ARROW}</a>
         </div>
-        <div class="cases cases--3 reveal">
+        <div class="cases cases--3 cases--home reveal">
           #{CASES[:lipedema].first(3).map { |b, l| compare(rel, b, l) }.join}
         </div>
         <p class="note">Desliza cada foto para comparar. Los resultados varían en cada paciente.</p>
@@ -502,7 +503,7 @@ PAGES["lipedema/"] = {
           </div>
           <a class="link" href="#{rel}resultados/">Más resultados #{ARROW}</a>
         </div>
-        <div class="cases cases--3 reveal">
+        <div class="cases cases--3 cases--short reveal">
           #{CASES[:lipedema].map { |b, l| compare(rel, b, l) }.join}
         </div>
         <p class="note">Desliza cada foto para comparar. Los resultados varían en cada paciente.</p>
