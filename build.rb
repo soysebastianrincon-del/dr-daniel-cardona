@@ -22,7 +22,7 @@ def wa_url(msg = "Hola Dr. Cardona, vi su página web y me gustaría agendar una
 end
 IG = "https://www.instagram.com/dr.danielcardona/"
 ADDRESS = "Edificio Pluss 127, Usaquén, Bogotá"
-CONSULTA = "Consulta presencial o virtual: $300.000 COP (85 USD)"
+CONSULTA = "Consulta presencial o virtual: $350.000 COP · pacientes del exterior: 100 USD"
 MAPS = "https://www.google.com/maps/search/?api=1&query=Edificio+Pluss+127+Bogota"
 
 # ---------------------------------------------------------------- íconos
@@ -51,7 +51,7 @@ FAQ = [
   ["¿Dónde es la consulta y cómo agendo?",
    "La consulta es en Bogotá (Edificio Pluss 127, Usaquén) o virtual. Escribe por WhatsApp con tu nombre, ciudad o país y motivo de consulta; el equipo te responde para coordinar la fecha."],
   ["¿Cuánto cuesta la consulta?",
-   "La valoración presencial o virtual cuesta $300.000 COP (85 USD)."],
+   "La valoración presencial o virtual cuesta $350.000 COP. Para pacientes del exterior, 100 USD."],
 ]
 
 STEPS = [
@@ -62,23 +62,35 @@ STEPS = [
   ["Seguimiento médico", "Controles programados durante un año y ajustes del plan según tu evolución."],
 ]
 
-# Casos antes / después (sitio/assets/img/resultados/<base>-antes.jpg y -despues.jpg)
+# Casos antes / después (sitio/assets/img/resultados).
+# Si existe <base>.jpg es una foto que ya trae el antes y el después; si no, se usa
+# el par <base>-antes.jpg / <base>-despues.jpg con el deslizador.
 CASES = {
   lipedema: [
-    ["lipedema-caso1-frente", "Lipedema de piernas · vista frontal"],
-    ["lipedema-caso1-lado", "Lipedema de piernas · vista lateral"],
-    ["lipedema-caso2-frente", "Lipedema de piernas · vista frontal"],
-    ["lipedema-caso1-atras", "Lipedema de piernas · vista posterior"],
-    ["lipedema-caso3-atras", "Lipedema de piernas · vista posterior"],
-    ["lipedema-caso2-lado", "Lipedema de piernas · vista lateral"],
+    ["lipedema-frente-1", "Lipedema de piernas · vista frontal"],
+    ["lipedema-lateral-1", "Lipedema de piernas · vista lateral"],
+    ["lipedema-posterior-1", "Lipedema de piernas · vista posterior"],
+    ["lipedema-frente-2", "Lipedema de piernas · vista frontal"],
+    ["lipedema-lateral-2", "Lipedema de piernas · vista lateral"],
+    ["lipedema-posterior-2", "Lipedema de piernas · vista posterior"],
+    ["lipedema-lateral-3", "Lipedema de piernas · vista lateral"],
+    ["lipedema-posterior-3-meses", "Lipedema de piernas · 3 meses después"],
+    ["lipedema-lateral-4", "Lipedema de piernas · vista lateral"],
   ],
   brazos: [
     ["brazos-caso1", "Contorno de brazos"],
     ["brazos-caso2", "Contorno de brazos"],
   ],
   mamoplastia: [
-    ["mamoplastia-caso1-frente", "Mamoplastia · vista frontal"],
-    ["mamoplastia-caso1-lado", "Mamoplastia · vista lateral"],
+    ["mamoplastia-frente-1", "Mamoplastia · vista frontal"],
+    ["mamoplastia-lateral-1", "Mamoplastia · vista lateral"],
+    ["mamoplastia-frente-2", "Mamoplastia · vista frontal"],
+    ["mamoplastia-lateral-2", "Mamoplastia · vista lateral"],
+    ["mamoplastia-frente-3", "Mamoplastia · vista frontal"],
+  ],
+  mommy: [
+    ["abdomen-mamas-frente", "Abdomen y mamas · vista frontal"],
+    ["abdomen-mamas-lateral", "Abdomen y mamas · vista lateral"],
   ],
 }
 
@@ -92,7 +104,7 @@ SURGERIES = [
     intro: "La lipoescultura retira grasa localizada que no cede con dieta ni ejercicio y redefine el contorno del cuerpo. Con tecnología VASER, la energía de ultrasonido ayuda a emulsificar la grasa antes de extraerla.",
     for: ["Grasa localizada en abdomen, cintura, espalda, brazos o piernas", "Peso estable y expectativas realistas", "Buscas definición y proporción, no bajar de peso"],
     zones: "Abdomen · cintura · espalda · flancos · brazos · muslos",
-    photo: "resultados/contorno-caso1-lado.jpg", photo_alt: "Resultado de contorno corporal, antes y después, vista lateral" },
+    photo: "lipedema-tejido-extraido.jpg", photo_alt: "Grasa extraída en una cirugía del Dr. Daniel Cardona" },
   { slug: "mamoplastia", name: "Mamoplastia",
     short: "Aumento, levantamiento o reducción de mamas según tu anatomía y lo que buscas.",
     title: "Mamoplastia en Bogotá: aumento, pexia y reducción",
@@ -131,6 +143,14 @@ end
 
 def provisional(txt = "PROVISIONAL: texto general por validar con el doctor")
   %(<p class="prov" role="note">#{txt}</p>)
+end
+
+def card(rel, base, label)
+  if File.exist?(File.join(OUT, "assets/img/resultados/#{base}.jpg"))
+    %(<figure class="result"><img src="#{rel}assets/img/resultados/#{base}.jpg" alt="#{h(label)}: antes y después" loading="lazy" width="900" height="1125"><figcaption>#{h(label)}</figcaption></figure>)
+  else
+    compare(rel, base, label)
+  end
 end
 
 def compare(rel, base, label, sensitive = false)
@@ -189,6 +209,8 @@ def jsonld(path)
     "description" => "Cirujano plástico en Bogotá, especialista en cirugía de lipedema y cirugía corporal.",
     "url" => SITE + "/", "image" => SITE + "/assets/img/og-dr-daniel-cardona.jpg",
     "medicalSpecialty" => "PlasticSurgery", "telephone" => "+#{WA}",
+    "alumniOf" => [{ "@type" => "CollegeOrUniversity", "name" => "Universidad del Rosario" }, { "@type" => "CollegeOrUniversity", "name" => "Universidad Militar Nueva Granada" }],
+    "memberOf" => { "@type" => "Organization", "name" => "Sociedad Colombiana de Cirugía Plástica (SCCP)" },
     "address" => { "@type" => "PostalAddress", "streetAddress" => "Edificio Pluss 127", "addressLocality" => "Bogotá", "addressRegion" => "Bogotá D.C.", "addressCountry" => "CO" },
     "sameAs" => [IG],
   }
@@ -312,7 +334,7 @@ PAGES[""] = {
   body: lambda { |rel| <<~HTML },
     <section class="hero">
       <div class="hero__media">
-        <img src="#{rel}assets/img/dr-cardona-quirofano.jpg" alt="El Dr. Daniel Cardona en el quirófano" width="1066" height="1600" fetchpriority="high">
+        <img src="#{rel}assets/img/dr-cardona-lipedema.jpg" alt="El Dr. Daniel Cardona en el quirófano, junto a la grasa extraída en una cirugía de lipedema" width="640" height="940" fetchpriority="high">
       </div>
       <div class="wrap hero__inner">
         <div class="hero__copy">
@@ -325,7 +347,7 @@ PAGES[""] = {
           </div>
         </div>
         <dl class="hero__facts">
-          <div><dt>Consulta</dt><dd>Presencial o virtual · $300.000 COP</dd></div>
+          <div><dt>Consulta</dt><dd>Presencial o virtual · $350.000 COP</dd></div>
           <div><dt>Ubicación</dt><dd>Usaquén, Bogotá</dd></div>
           <div><dt>Pacientes</dt><dd>Nacionales e internacionales</dd></div>
         </dl>
@@ -372,9 +394,9 @@ PAGES[""] = {
           <a class="link" href="#{rel}resultados/">Ver todos los resultados #{ARROW}</a>
         </div>
         <div class="cases cases--3 cases--home reveal">
-          #{CASES[:lipedema].first(3).map { |b, l| compare(rel, b, l) }.join}
+          #{CASES[:lipedema].first(3).map { |b, l| card(rel, b, l) }.join}
         </div>
-        <p class="note">Desliza cada foto para comparar. Los resultados varían en cada paciente.</p>
+        <p class="note">Fotos de pacientes del Dr. Cardona. Los resultados varían en cada paciente.</p>
       </div>
     </section>
 
@@ -402,7 +424,7 @@ PAGES[""] = {
         <div class="split__text reveal">
           <p class="eyebrow">El doctor</p>
           <h2>Dr. Daniel Cardona</h2>
-          <p>Cirujano plástico certificado. Dedica su práctica a la cirugía de lipedema y a la cirugía corporal, con un enfoque que pone primero el diagnóstico, la educación del paciente y el seguimiento.</p>
+          <p>Cirujano plástico, reconstructivo y estético de la Universidad Militar Nueva Granada y miembro de la Sociedad Colombiana de Cirugía Plástica (SCCP). Dedica su práctica a la cirugía de lipedema y a la cirugía corporal, con un enfoque que pone primero el diagnóstico, la educación del paciente y el seguimiento.</p>
           <blockquote class="quote">“El objetivo no es solo mejorar la apariencia, sino reducir el dolor, mejorar la movilidad y recuperar calidad de vida.”</blockquote>
           <a class="link" href="#{rel}dr-daniel-cardona/">Conoce al doctor #{ARROW}</a>
         </div>
@@ -504,9 +526,9 @@ PAGES["lipedema/"] = {
           <a class="link" href="#{rel}resultados/">Más resultados #{ARROW}</a>
         </div>
         <div class="cases cases--3 cases--short reveal">
-          #{CASES[:lipedema].map { |b, l| compare(rel, b, l) }.join}
+          #{CASES[:lipedema].map { |b, l| card(rel, b, l) }.join}
         </div>
-        <p class="note">Desliza cada foto para comparar. Los resultados varían en cada paciente.</p>
+        <p class="note">Fotos de pacientes del Dr. Cardona. Los resultados varían en cada paciente.</p>
       </div>
     </section>
 
@@ -556,7 +578,7 @@ PAGES["cirugia-corporal/"] = {
     <section class="section section--paper">
       <div class="wrap split split--media">
         <figure class="split__media reveal">
-          <img src="#{rel}assets/img/dr-cardona-equipo-quirurgico.jpg" alt="El Dr. Daniel Cardona con su equipo en cirugía" width="1400" height="1050" loading="lazy">
+          <img src="#{rel}assets/img/dr-cardona-implante.jpg" alt="El Dr. Daniel Cardona en el quirófano" width="1300" height="1625" loading="lazy">
         </figure>
         <div class="split__text reveal">
           <p class="eyebrow">Cómo trabajamos</p>
@@ -576,13 +598,15 @@ SURGERIES.each do |s|
     desc: s[:desc],
     body: lambda { |rel|
       media = if s[:slug] == "mamoplastia"
-                %(<div class="cases cases--2">#{CASES[:mamoplastia].map { |b, l| compare(rel, b, l, true) }.join}</div>)
+                %(<div class="cases cases--2">#{CASES[:mamoplastia].map { |b, l| card(rel, b, l) }.join}</div>)
+              elsif s[:slug] == "mommy-makeover"
+                %(<div class="cases cases--2">#{CASES[:mommy].map { |b, l| card(rel, b, l) }.join}</div>)
               elsif s[:slug] == "brazos"
-                %(<div class="cases cases--2">#{CASES[:brazos].map { |b, l| compare(rel, b, l) }.join}</div>)
+                %(<div class="cases cases--2">#{CASES[:brazos].map { |b, l| card(rel, b, l) }.join}</div>)
               elsif s[:photo]
                 %(<figure class="split__media split__media--tall"><img src="#{rel}assets/img/#{s[:photo]}" alt="#{h(s[:photo_alt])}" loading="lazy" width="825" height="1100"></figure>)
               else
-                %(<figure class="split__media split__media--tall"><img src="#{rel}assets/img/dr-cardona-cirugia.jpg" alt="El Dr. Daniel Cardona durante una cirugía" loading="lazy" width="932" height="1400"></figure>)
+                %(<figure class="split__media split__media--tall"><img src="#{rel}assets/img/dr-cardona-implante.jpg" alt="El Dr. Daniel Cardona en el quirófano" loading="lazy" width="1300" height="1625"></figure>)
               end
       <<~HTML
         #{page_head(rel, "Cirugía corporal", s[:title], s[:intro], [["cirugia-corporal/", "Cirugía corporal"], [nil, s[:name]]])}
@@ -634,7 +658,7 @@ PAGES["resultados/"] = {
   title: "Resultados: antes y después | Dr. Daniel Cardona",
   desc: "Antes y después reales de pacientes del Dr. Daniel Cardona: cirugía de lipedema, contorno de brazos y mamoplastia.",
   body: lambda { |rel| <<~HTML },
-    #{page_head(rel, "Resultados reales", "Antes y después", "Pacientes del Dr. Daniel Cardona. Desliza cada foto para comparar. Los resultados varían en cada paciente.", [[nil, "Resultados"]])}
+    #{page_head(rel, "Resultados reales", "Antes y después", "Pacientes del Dr. Daniel Cardona. Fotos de pacientes del Dr. Cardona. Los resultados varían en cada paciente.", [[nil, "Resultados"]])}
     <section class="section section--tight">
       <div class="wrap">
         <div class="filters" role="group" aria-label="Filtrar resultados">
@@ -644,9 +668,9 @@ PAGES["resultados/"] = {
           <button type="button" aria-pressed="false" data-filter="mamoplastia">Mamoplastia</button>
         </div>
         <div class="cases cases--3" data-grid>
-          #{CASES[:lipedema].map { |b, l| %(<div data-cat="lipedema">#{compare(rel, b, l)}</div>) }.join}
-          #{CASES[:brazos].map { |b, l| %(<div data-cat="brazos">#{compare(rel, b, l)}</div>) }.join}
-          #{CASES[:mamoplastia].map { |b, l| %(<div data-cat="mamoplastia">#{compare(rel, b, l, true)}</div>) }.join}
+          #{CASES[:lipedema].map { |b, l| %(<div data-cat="lipedema">#{card(rel, b, l)}</div>) }.join}
+          #{CASES[:brazos].map { |b, l| %(<div data-cat="brazos">#{card(rel, b, l)}</div>) }.join}
+          #{CASES[:mamoplastia].map { |b, l| %(<div data-cat="mamoplastia">#{card(rel, b, l)}</div>) }.join}
         </div>
       </div>
     </section>
@@ -657,13 +681,13 @@ PAGES["resultados/"] = {
 # ---------------------------------------------------------------- el doctor
 PAGES["dr-daniel-cardona/"] = {
   title: "Dr. Daniel Cardona | Cirujano plástico en Bogotá",
-  desc: "Conoce al Dr. Daniel Cardona, cirujano plástico certificado en Bogotá, dedicado a la cirugía de lipedema y la cirugía corporal.",
+  desc: "Conoce al Dr. Daniel Cardona, cirujano plástico de la Universidad Militar Nueva Granada y miembro de la SCCP, en Bogotá, dedicado a la cirugía de lipedema y la cirugía corporal.",
   body: lambda { |rel| <<~HTML },
-    #{page_head(rel, "El doctor", "Dr. Daniel Cardona", "Cirujano plástico y reconstructivo certificado en Bogotá. Cirugía de lipedema, cirugía corporal y facial.", [[nil, "El doctor"]])}
+    #{page_head(rel, "El doctor", "Dr. Daniel Cardona", "Cirujano plástico, reconstructivo y estético en Bogotá, miembro de la SCCP. Cirugía de lipedema, cirugía corporal y facial.", [[nil, "El doctor"]])}
     <section class="section section--tight">
       <div class="wrap split split--media">
         <figure class="split__media split__media--tall reveal">
-          <img src="#{rel}assets/img/dr-cardona-consultorio.jpg" alt="El Dr. Daniel Cardona en su consultorio" width="1200" height="1600" loading="lazy">
+          <img src="#{rel}assets/img/dr-cardona-retrato.jpg" alt="El Dr. Daniel Cardona con bata de cirujano plástico" width="830" height="1000" loading="lazy">
         </figure>
         <div class="split__text reveal">
           <p class="eyebrow">Su enfoque</p>
@@ -672,9 +696,9 @@ PAGES["dr-daniel-cardona/"] = {
           <blockquote class="quote">“El objetivo no es solo mejorar la apariencia, sino reducir el dolor, mejorar la movilidad y recuperar calidad de vida.”</blockquote>
           <h3 class="minih">Formación</h3>
           <ul class="kvlist">
-            <li><span>Especialidad</span>Cirugía plástica y reconstructiva</li>
-            <li><span>Universidad</span><em class="prov">PROVISIONAL: por confirmar</em></li>
-            <li><span>Sociedades</span><em class="prov">PROVISIONAL: por confirmar</em></li>
+            <li><span>Medicina</span>Médico general, Universidad del Rosario</li>
+            <li><span>Especialidad</span>Cirugía plástica, reconstructiva y estética, Universidad Militar Nueva Granada</li>
+            <li><span>Sociedades</span>Miembro de la Sociedad Colombiana de Cirugía Plástica (SCCP)</li>
             <li><span>Actualización</span>Lipedema World Congress 2025, Roma</li>
           </ul>
         </div>
@@ -703,7 +727,7 @@ PAGES["dr-daniel-cardona/"] = {
           <a class="link" href="#{rel}lipedema/">Ver el protocolo LegSculpt360 #{ARROW}</a>
         </div>
         <figure class="split__media split__media--tall reveal">
-          <img src="#{rel}assets/img/dr-cardona-quirofano-2.jpg" alt="El Dr. Daniel Cardona en el quirófano" width="932" height="1400" loading="lazy">
+          <img src="#{rel}assets/img/dr-cardona-quirofano-implante.jpg" alt="El Dr. Daniel Cardona en el quirófano" width="1300" height="1625" loading="lazy">
         </figure>
       </div>
     </section>
@@ -714,7 +738,7 @@ PAGES["dr-daniel-cardona/"] = {
 # ---------------------------------------------------------------- contacto
 PAGES["contacto/"] = {
   title: "Contacto y citas | Dr. Daniel Cardona · Bogotá",
-  desc: "Agenda tu valoración con el Dr. Daniel Cardona por WhatsApp. Consulta presencial en Usaquén, Bogotá, o virtual. $300.000 COP (85 USD).",
+  desc: "Agenda tu valoración con el Dr. Daniel Cardona por WhatsApp. Consulta presencial en Usaquén, Bogotá, o virtual. $350.000 COP; pacientes del exterior, 100 USD.",
   body: lambda { |rel| <<~HTML },
     #{page_head(rel, "Contacto", "Agenda tu valoración", "Escríbenos por WhatsApp con tu nombre, ciudad o país y el motivo de consulta. El equipo te responde para coordinar la fecha.", [[nil, "Contacto"]])}
     <section class="section section--tight">
@@ -723,7 +747,7 @@ PAGES["contacto/"] = {
           #{wa_btn("Escribir por WhatsApp", "btn btn--primary btn--lg")}
           <dl class="kvlist kvlist--big">
             <div><dt>WhatsApp</dt><dd><a href="#{h(wa_url)}" target="_blank" rel="noopener" data-wa>#{WA_TXT}</a></dd></div>
-            <div><dt>Consulta</dt><dd>Presencial o virtual · $300.000 COP (85 USD)</dd></div>
+            <div><dt>Consulta</dt><dd>Presencial o virtual · $350.000 COP<br>Pacientes del exterior · 100 USD</dd></div>
             <div><dt>Dirección</dt><dd><a href="#{MAPS}" target="_blank" rel="noopener">#{ADDRESS}</a></dd></div>
             <div><dt>Horario</dt><dd><em class="prov">PROVISIONAL: por confirmar</em></dd></div>
             <div><dt>Instagram</dt><dd><a href="#{IG}" target="_blank" rel="noopener">@dr.danielcardona</a></dd></div>
