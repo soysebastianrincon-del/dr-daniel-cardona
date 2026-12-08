@@ -8,6 +8,7 @@
 
 require "json"
 require "fileutils"
+require_relative "servicios"
 
 SITE = "https://drdanielcardona.com" # <-- dominio definitivo (pendiente de confirmar)
 BASE = "/dr-daniel-cardona/"          # ruta en GitHub Pages; cambiar a "/" al conectar el dominio
@@ -97,7 +98,7 @@ CASES = {
 # Cirugía corporal. Textos generales marcados como provisionales
 # hasta que el doctor los valide (ver pendientes.md).
 SURGERIES = [
-  { slug: "lipoescultura-vaser", name: "Lipoescultura VASER",
+  { slug: "lipoescultura-vaser", menu: "Contorno de abdomen, cintura y espalda", name: "Lipoescultura VASER",
     short: "Retira grasa localizada y define el contorno del abdomen, cintura, espalda y piernas.",
     title: "Lipoescultura VASER en Bogotá",
     desc: "Lipoescultura VASER con el Dr. Daniel Cardona, cirujano plástico en Bogotá. Contorno corporal con valoración personalizada y seguimiento.",
@@ -105,15 +106,16 @@ SURGERIES = [
     for: ["Grasa localizada en abdomen, cintura, espalda, brazos o piernas", "Peso estable y expectativas realistas", "Buscas definición y proporción, no bajar de peso"],
     zones: "Abdomen · cintura · espalda · flancos · brazos · muslos",
     photo: "lipedema-tejido-extraido.jpg", photo_alt: "Grasa extraída en una cirugía del Dr. Daniel Cardona" },
-  { slug: "mamoplastia", name: "Mamoplastia",
+  { slug: "mamoplastia", menu: "Aumento, levantamiento o reducción", name: "Mamoplastia",
     short: "Aumento, levantamiento o reducción de mamas según tu anatomía y lo que buscas.",
     title: "Mamoplastia en Bogotá: aumento, pexia y reducción",
+    seo: "Mamoplastia en Bogotá: aumento y pexia",
     desc: "Mamoplastia de aumento, levantamiento (pexia) o reducción con el Dr. Daniel Cardona, cirujano plástico en Bogotá.",
     intro: "La mamoplastia cambia el volumen, la forma o la posición de las mamas. En la valoración se define si conviene un aumento con implantes, un levantamiento (pexia), una reducción o una combinación.",
     for: ["Mamas con poco volumen o asimetría", "Caída de las mamas después de embarazos o cambios de peso", "Mamas grandes que causan dolor de espalda o molestias"],
     zones: "Aumento · pexia (levantamiento) · reducción · combinadas",
     photo: nil },
-  { slug: "mommy-makeover", name: "Mommy makeover",
+  { slug: "mommy-makeover", menu: "Abdomen y mamas después del embarazo", name: "Mommy makeover",
     short: "Combina procedimientos de abdomen, mamas y contorno para después de los embarazos.",
     title: "Mommy makeover en Bogotá",
     desc: "Mommy makeover con el Dr. Daniel Cardona en Bogotá: abdomen, mamas y contorno corporal en un plan quirúrgico después del embarazo.",
@@ -121,7 +123,7 @@ SURGERIES = [
     for: ["Flacidez y exceso de piel en el abdomen", "Separación de los músculos abdominales (diástasis)", "Cambios en las mamas después de la lactancia"],
     zones: "Abdominoplastia · mamoplastia · lipoescultura",
     photo: nil },
-  { slug: "brazos", name: "Contorno de brazos",
+  { slug: "brazos", menu: "Liposucción o braquioplastia", name: "Contorno de brazos",
     short: "Mejora el volumen y la forma de los brazos cuando hay grasa o flacidez.",
     title: "Cirugía de contorno de brazos en Bogotá",
     desc: "Contorno de brazos con el Dr. Daniel Cardona, cirujano plástico en Bogotá. Valoración para grasa localizada, lipedema de brazos o flacidez.",
@@ -202,6 +204,35 @@ def cta_band(title = "Da el primer paso con un diagnóstico claro", text = "Agen
   HTML
 end
 
+PAGE_LD = Hash.new { |hh, k| hh[k] = [] }
+
+def faq_ld(items)
+  { "@context" => "https://schema.org", "@type" => "FAQPage",
+    "mainEntity" => items.map { |q, a| { "@type" => "Question", "name" => q, "acceptedAnswer" => { "@type" => "Answer", "text" => a } } } }
+end
+
+def procedure_ld(name, desc, path)
+  { "@context" => "https://schema.org", "@type" => "MedicalProcedure", "name" => name, "description" => desc,
+    "url" => "#{SITE}/#{path}", "procedureType" => "https://schema.org/SurgicalProcedure",
+    "performer" => { "@type" => "Physician", "name" => "Dr. Daniel Cardona", "url" => "#{SITE}/dr-daniel-cardona/" } }
+end
+
+def crumb_names
+  base = { "lipedema" => "Cirugía de lipedema", "cirugia-corporal" => "Cirugía corporal", "resultados" => "Resultados",
+           "dr-daniel-cardona" => "El doctor", "contacto" => "Contacto" }
+  SURGERIES.each { |x| base[x[:slug]] = x[:name] }
+  base
+end
+
+def breadcrumb_ld(path)
+  parts = path.split("/").reject(&:empty?)
+  items = [{ "@type" => "ListItem", "position" => 1, "name" => "Inicio", "item" => "#{SITE}/" }]
+  parts.each_with_index do |p, i|
+    items << { "@type" => "ListItem", "position" => i + 2, "name" => crumb_names[p] || p, "item" => "#{SITE}/#{parts[0..i].join('/')}/" }
+  end
+  { "@context" => "https://schema.org", "@type" => "BreadcrumbList", "itemListElement" => items }
+end
+
 def jsonld(path)
   physician = {
     "@context" => "https://schema.org", "@type" => ["Physician", "MedicalBusiness"],
@@ -215,7 +246,9 @@ def jsonld(path)
     "sameAs" => [IG],
   }
   out = [physician]
-  if ["", "lipedema/"].include?(path)
+  out << breadcrumb_ld(path) unless path.empty?
+  out.concat(PAGE_LD[path])
+  if false
     out << { "@context" => "https://schema.org", "@type" => "FAQPage",
              "mainEntity" => FAQ.map { |q, a| { "@type" => "Question", "name" => q, "acceptedAnswer" => { "@type" => "Answer", "text" => a } } } }
   end
@@ -243,7 +276,17 @@ end
 def layout(path, title, desc, body, extra_head = "", og = "og-dr-daniel-cardona.jpg")
   rel = "../" * path.count("/")
   home = rel.empty? ? "./" : rel
-  nav = NAV.map { |href, label| %(<a href="#{rel}#{href}"#{path.start_with?(href) ? ' aria-current="page"' : ''}>#{label}</a>) }.join
+  chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  nav = NAV.map { |href, label|
+    cur = path.start_with?(href) ? ' aria-current="page"' : ""
+    if href == "cirugia-corporal/"
+      items = [["lipedema/", "Cirugía de lipedema", "Protocolo LegSculpt360"]] + SURGERIES.map { |x| ["cirugia-corporal/#{x[:slug]}/", x[:name], x[:menu]] }
+      sub = items.map { |u, n, d| %(<a href="#{rel}#{u}"#{path == u ? ' aria-current="page"' : ""}><strong>#{n}</strong><span>#{h(d)}</span></a>) }.join
+      %(<div class="nav__group"><a class="nav__top" href="#{rel}#{href}"#{cur}>#{label}</a><button class="nav__toggle" type="button" aria-expanded="false" aria-controls="sub-cirugias" aria-label="Ver las cirugías">#{chev}</button><div class="nav__sub" id="sub-cirugias">#{sub}<a class="nav__all" href="#{rel}#{href}">Ver todas las cirugías</a></div></div>)
+    else
+      %(<a href="#{rel}#{href}"#{cur}>#{label}</a>)
+    end
+  }.join
   body = body.call(rel)
   canonical = extra_head.empty? ? %(<link rel="canonical" href="#{SITE}/#{path}">) : extra_head
   <<~HTML
@@ -255,6 +298,10 @@ def layout(path, title, desc, body, extra_head = "", og = "og-dr-daniel-cardona.
     <title>#{h(title)}</title>
     <meta name="description" content="#{h(desc)}">
     #{canonical}
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="author" content="Dr. Daniel Cardona">
+    <meta name="geo.region" content="CO-DC">
+    <meta name="geo.placename" content="Bogotá">
     <meta name="theme-color" content="#002E51">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="es_CO">
@@ -263,7 +310,10 @@ def layout(path, title, desc, body, extra_head = "", og = "og-dr-daniel-cardona.
     <meta property="og:description" content="#{h(desc)}">
     <meta property="og:url" content="#{SITE}/#{path}">
     <meta property="og:image" content="#{SITE}/assets/img/#{og}">
+    <meta property="og:image:alt" content="Dr. Daniel Cardona, cirujano plástico en Bogotá">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="#{h(title)}">
+    <meta name="twitter:description" content="#{h(desc)}">
     <link rel="icon" type="image/png" href="#{rel}assets/img/marca/icono.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -326,10 +376,13 @@ def layout(path, title, desc, body, extra_head = "", og = "og-dr-daniel-cardona.
 end
 
 PAGES = {}
+PAGE_LD[""] << faq_ld(FAQ)
+PAGE_LD["lipedema/"] << procedure_ld("Cirugía de lipedema (protocolo LegSculpt360)", "Cirugía de descarga para lipedema con drenaje linfático y seguimiento durante un año, en Bogotá.", "lipedema/")
+PAGE_LD["lipedema/"] << faq_ld(LIPEDEMA_FAQ + FAQ)
 
 # ---------------------------------------------------------------- inicio
 PAGES[""] = {
-  title: "Dr. Daniel Cardona | Cirugía de lipedema y cirugía plástica corporal en Bogotá",
+  title: "Dr. Daniel Cardona | Cirujano plástico y lipedema en Bogotá",
   desc: "Cirujano plástico en Bogotá especialista en cirugía de lipedema (protocolo LegSculpt360) y cirugía corporal. Consulta presencial o virtual.",
   body: lambda { |rel| <<~HTML },
     <section class="hero">
@@ -447,7 +500,7 @@ PAGES[""] = {
 
 # ---------------------------------------------------------------- lipedema
 PAGES["lipedema/"] = {
-  title: "Cirugía de lipedema en Bogotá | Protocolo LegSculpt360 · Dr. Daniel Cardona",
+  title: "Cirugía de lipedema en Bogotá: LegSculpt360 | Dr. Cardona",
   desc: "Cirugía de lipedema en Bogotá con el protocolo LegSculpt360: cirugía de descarga, drenaje linfático y seguimiento de un año. Consulta presencial o virtual.",
   body: lambda { |rel| <<~HTML },
     #{page_head(rel, "Cirugía de lipedema · Bogotá", "Recupera tu confianza con cirugía de lipedema", "Protocolo LegSculpt360: cirugía de descarga, drenaje linfático y seguimiento durante un año, para reducir el dolor, mejorar la movilidad y recuperar tu calidad de vida.", [[nil, "Lipedema"]])}
@@ -490,6 +543,19 @@ PAGES["lipedema/"] = {
     </section>
 
     <section class="section">
+      <div class="wrap">
+        <div class="sechead reveal">
+          <p class="eyebrow">Etapas</p>
+          <h2>Cómo avanza el lipedema</h2>
+          <p>El lipedema se clasifica según cómo se ven y se sienten la piel y el tejido graso. La etapa ayuda a definir el tratamiento.</p>
+        </div>
+        <ul class="types reveal">
+          #{LIPEDEMA_STAGES.map { |t, d| %(<li><h3>#{t}</h3><p>#{d}</p></li>) }.join}
+        </ul>
+        #{provisional("PROVISIONAL: clasificación general, por validar con el doctor")}
+      </div>
+    </section>
+    <section class="section section--paper">
       <div class="wrap">
         <div class="sechead reveal">
           <p class="eyebrow">La solución integral</p>
@@ -552,7 +618,7 @@ PAGES["lipedema/"] = {
           <p class="eyebrow">Preguntas frecuentes</p>
           <h2>Dudas sobre la cirugía de lipedema</h2>
         </div>
-        <div class="faq__list reveal">#{faq_html(FAQ)}</div>
+        <div class="faq__list reveal">#{faq_html(LIPEDEMA_FAQ + FAQ)}</div>
       </div>
     </section>
 
@@ -573,6 +639,11 @@ PAGES["cirugia-corporal/"] = {
           #{surgery_rows(rel)}
         </ul>
         <p class="note">También realiza procedimientos faciales como blefaroplastia e inyectables. Pregunta por ellos en tu valoración.</p>
+        <div class="split__text" style="margin-top:48px">
+          <h2>Cirugía plástica corporal con un plan para ti</h2>
+          <p>Cada cuerpo es distinto. Por eso ninguna cirugía se define por catálogo: el Dr. Cardona revisa tu historia clínica, tu anatomía y lo que buscas, y te explica qué procedimiento tiene sentido, cuál no, y cómo será la recuperación.</p>
+          <p>Las cirugías se realizan en Bogotá, con controles programados después del procedimiento. Si vienes de otra ciudad o país, la valoración puede ser virtual y coordinamos tu estancia por WhatsApp.</p>
+        </div>
       </div>
     </section>
     <section class="section section--paper">
@@ -593,58 +664,109 @@ PAGES["cirugia-corporal/"] = {
 }
 
 SURGERIES.each do |s|
-  PAGES["cirugia-corporal/#{s[:slug]}/"] = {
-    title: "#{s[:title]} | Dr. Daniel Cardona",
+  c = SERVICE_CONTENT[s[:slug]]
+  spath = "cirugia-corporal/#{s[:slug]}/"
+  PAGE_LD[spath] << procedure_ld(s[:name], s[:desc], spath)
+  PAGE_LD[spath] << faq_ld(c[:faq] + FAQ.values_at(1, 5))
+  PAGES[spath] = {
+    title: "#{s[:seo] || s[:title]} | Dr. Daniel Cardona",
     desc: s[:desc],
     body: lambda { |rel|
       media = if s[:slug] == "mamoplastia"
-                %(<div class="cases cases--2">#{CASES[:mamoplastia].map { |b, l| card(rel, b, l) }.join}</div>)
+                %(<div class="cases cases--2">#{CASES[:mamoplastia].first(2).map { |b, l| card(rel, b, l) }.join}</div>)
               elsif s[:slug] == "mommy-makeover"
                 %(<div class="cases cases--2">#{CASES[:mommy].map { |b, l| card(rel, b, l) }.join}</div>)
               elsif s[:slug] == "brazos"
                 %(<div class="cases cases--2">#{CASES[:brazos].map { |b, l| card(rel, b, l) }.join}</div>)
               elsif s[:photo]
-                %(<figure class="split__media split__media--tall"><img src="#{rel}assets/img/#{s[:photo]}" alt="#{h(s[:photo_alt])}" loading="lazy" width="825" height="1100"></figure>)
+                %(<figure class="split__media split__media--tall"><img src="#{rel}assets/img/#{s[:photo]}" alt="#{h(s[:photo_alt])}" loading="lazy" width="1400" height="1050"></figure>)
               else
                 %(<figure class="split__media split__media--tall"><img src="#{rel}assets/img/dr-cardona-implante.jpg" alt="El Dr. Daniel Cardona en el quirófano" loading="lazy" width="1300" height="1625"></figure>)
               end
+      others = [["lipedema/", "Cirugía de lipedema", "Protocolo LegSculpt360: cirugía de descarga, drenaje linfático y seguimiento por un año."]] +
+               SURGERIES.reject { |x| x[:slug] == s[:slug] }.map { |x| ["cirugia-corporal/#{x[:slug]}/", x[:name], x[:short]] }
       <<~HTML
-        #{page_head(rel, "Cirugía corporal", s[:title], s[:intro], [["cirugia-corporal/", "Cirugía corporal"], [nil, s[:name]]])}
+        #{page_head(rel, "Cirugía corporal · Bogotá", s[:title], s[:intro], [["cirugia-corporal/", "Cirugía corporal"], [nil, s[:name]]])}
         <section class="section section--tight">
           <div class="wrap">
             <div class="page-actions">#{wa_btn("Agendar valoración", "btn btn--primary", "Hola Dr. Cardona, quiero una valoración para #{s[:name].downcase}.")}<p>#{CONSULTA}</p></div>
             #{provisional}
           </div>
         </section>
+
         <section class="section">
           <div class="wrap split">
             <div class="split__text reveal">
-              <p class="eyebrow">¿Para quién es?</p>
-              <h2>Puede ser para ti si tienes…</h2>
-              <ul class="checks">#{s[:for].map { |f| "<li>#{f}</li>" }.join}</ul>
-              <p class="kv"><span>Opciones</span>#{s[:zones]}</p>
+              <p class="eyebrow">Qué es</p>
+              <h2>#{c[:what_title]}</h2>
+              #{c[:what].map { |p| "<p>#{p}</p>" }.join}
             </div>
             <div class="reveal">#{media}</div>
           </div>
         </section>
+
         <section class="section section--paper">
           <div class="wrap">
             <div class="sechead reveal">
-              <p class="eyebrow">El proceso</p>
-              <h2>Cómo es el camino</h2>
+              <p class="eyebrow">Opciones</p>
+              <h2>#{c[:types_title]}</h2>
             </div>
-            #{steps_html([
-              ["Valoración", "Presencial en Bogotá o virtual. Historia clínica, examen y plan personalizado."],
-              ["Preparación", "Exámenes, indicaciones claras y resolución de todas tus dudas antes del día de la cirugía."],
-              ["Cirugía", "En quirófano, con el equipo del Dr. Cardona."],
-              ["Recuperación", "Controles programados, indicaciones de cuidado y terapias de apoyo cuando aplican."],
-            ])}
+            <ul class="types reveal">
+              #{c[:types].map { |t, d| %(<li><h3>#{t}</h3><p>#{d}</p></li>) }.join}
+            </ul>
           </div>
         </section>
+
+        <section class="section">
+          <div class="wrap cols2">
+            <div class="reveal">
+              <p class="eyebrow">¿Para quién es?</p>
+              <h2>Puede ser para ti si tienes…</h2>
+              <ul class="checks">#{s[:for].map { |x| "<li>#{x}</li>" }.join}</ul>
+            </div>
+            <div class="reveal">
+              <p class="eyebrow">Antes de decidir</p>
+              <h2>Cuándo no es el momento</h2>
+              <ul class="checks checks--no">#{c[:not_for].map { |x| "<li>#{x}</li>" }.join}</ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="section section--navy">
+          <div class="wrap">
+            <div class="sechead reveal">
+              <p class="eyebrow eyebrow--light">El procedimiento</p>
+              <h2>¿Cómo se realiza?</h2>
+              <p>Cada cirugía se planea en la valoración. Este es el recorrido general.</p>
+            </div>
+            #{steps_html(c[:how], "steps steps--light")}
+          </div>
+        </section>
+
+        <section class="section section--paper">
+          <div class="wrap">
+            <div class="sechead reveal">
+              <p class="eyebrow">Recuperación</p>
+              <h2>Qué esperar después de la cirugía</h2>
+              <p>Los tiempos varían en cada paciente. En los controles el Dr. Cardona ajusta las indicaciones a tu evolución.</p>
+            </div>
+            #{steps_html(c[:recovery])}
+          </div>
+        </section>
+
         <section class="section">
           <div class="wrap faq">
-            <div class="sechead reveal"><p class="eyebrow">Preguntas frecuentes</p><h2>Antes de agendar</h2></div>
-            <div class="faq__list reveal">#{faq_html(FAQ.values_at(1, 3, 4, 5))}</div>
+            <div class="sechead reveal"><p class="eyebrow">Preguntas frecuentes</p><h2>#{c[:faq_title]}</h2></div>
+            <div class="faq__list reveal">#{faq_html(c[:faq] + FAQ.values_at(1, 5))}</div>
+          </div>
+        </section>
+
+        <section class="section section--paper">
+          <div class="wrap">
+            <div class="sechead reveal"><p class="eyebrow">Otras cirugías</p><h2>También te puede interesar</h2></div>
+            <ul class="rows reveal">
+              #{others.map { |u, n, d| %(<li><a href="#{rel}#{u}"><span class="rows__name">#{n}</span><span class="rows__desc">#{d}</span>#{ARROW}</a></li>) }.join("\n")}
+            </ul>
           </div>
         </section>
         #{cta_band("Agenda tu valoración de #{s[:name].downcase}")}
@@ -680,8 +802,8 @@ PAGES["resultados/"] = {
 
 # ---------------------------------------------------------------- el doctor
 PAGES["dr-daniel-cardona/"] = {
-  title: "Dr. Daniel Cardona | Cirujano plástico en Bogotá",
-  desc: "Conoce al Dr. Daniel Cardona, cirujano plástico de la Universidad Militar Nueva Granada y miembro de la SCCP, en Bogotá, dedicado a la cirugía de lipedema y la cirugía corporal.",
+  title: "Sobre el Dr. Daniel Cardona | Cirujano plástico en Bogotá",
+  desc: "Dr. Daniel Cardona, cirujano plástico de la Universidad Militar Nueva Granada y miembro de la SCCP. Cirugía de lipedema y corporal en Bogotá.",
   body: lambda { |rel| <<~HTML },
     #{page_head(rel, "El doctor", "Dr. Daniel Cardona", "Cirujano plástico, reconstructivo y estético en Bogotá, miembro de la SCCP. Cirugía de lipedema, cirugía corporal y facial.", [[nil, "El doctor"]])}
     <section class="section section--tight">
